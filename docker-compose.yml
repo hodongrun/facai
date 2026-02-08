@@ -1,0 +1,40 @@
+services:
+  # Go Backend - 复用 divine 的 gozero-dev 镜像
+  backend:
+    image: gozero-dev
+    container_name: sumscore-backend
+    ports:
+      - "8090:8090"
+    volumes:
+      - ./backend:/app
+    environment:
+      - DATABASE_URL=postgresql://divine:divine123@divine-postgres:5432/sumscore?sslmode=disable
+      - REDIS_URL=redis://divine-redis:6379
+      - GIN_MODE=debug
+      - PORT=8090
+      - JWT_SECRET=sumscore-jwt-secret-key-2024
+      - FRONTEND_URL=http://localhost:3001
+    restart: unless-stopped
+    command: ["tail", "-f", "/dev/null"]
+
+  # Next.js Frontend - 复用 divine 的 divine-frontend:dev 镜像
+  frontend:
+    image: divine-frontend:dev
+    container_name: sumscore-frontend
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    environment:
+      - NEXT_PUBLIC_API_URL=http://10.0.18.70:8090
+      - NEXT_PUBLIC_BASE_URL=http://10.0.18.70:3001
+    restart: unless-stopped
+    command: ["tail", "-f", "/dev/null"]
+
+# 加入 divine 的网络，直接访问 divine-postgres 和 divine-redis
+networks:
+  default:
+    name: divine_default
+    external: true
